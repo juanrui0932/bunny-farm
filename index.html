@@ -1,0 +1,776 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <title>🐰 兔兔农场</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <style>
+        @import url('https://fonts.googleapis.com/css2?family=Noto+Sans+SC:wght@300;400;700;900&display=swap');
+        
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+        
+        body {
+            font-family: 'Noto Sans SC', sans-serif;
+            min-height: 100vh;
+            background: linear-gradient(180deg, #87CEEB 0%, #98FB98 30%, #90EE90 100%);
+            overflow-x: hidden;
+        }
+        
+        /* 云朵 */
+        .cloud {
+            position: fixed;
+            background: white;
+            border-radius: 50%;
+            opacity: 0.8;
+            animation: cloudFloat 40s linear infinite;
+            pointer-events: none;
+        }
+        @keyframes cloudFloat {
+            0% { transform: translateX(-150px); }
+            100% { transform: translateX(calc(100vw + 150px)); }
+        }
+        
+        /* 兔子卡片 */
+        .bunny-card {
+            background: linear-gradient(145deg, rgba(255,255,255,0.95) 0%, rgba(255,250,245,0.9) 100%);
+            border-radius: 16px;
+            padding: 12px;
+            cursor: pointer;
+            transition: all 0.3s ease;
+            border: 3px solid transparent;
+            position: relative;
+        }
+        .bunny-card:hover {
+            transform: translateY(-3px);
+            box-shadow: 0 10px 25px rgba(0,0,0,0.15);
+        }
+        .bunny-card.selected {
+            border-color: #FF6B9D;
+            box-shadow: 0 0 20px rgba(255,107,157,0.4);
+        }
+        .bunny-card.taken {
+            opacity: 0.4;
+            cursor: not-allowed;
+        }
+        .bunny-card.taken::after {
+            content: '已被选择';
+            position: absolute;
+            top: 50%;
+            left: 50%;
+            transform: translate(-50%, -50%) rotate(-12deg);
+            background: rgba(220,38,38,0.9);
+            color: white;
+            padding: 6px 14px;
+            border-radius: 8px;
+            font-weight: bold;
+            font-size: 11px;
+            white-space: nowrap;
+        }
+        
+        /* 兔子造型 */
+        .bunny-display {
+            width: 70px;
+            height: 85px;
+            position: relative;
+            margin: 0 auto 8px;
+        }
+        .bunny-body {
+            width: 50px;
+            height: 45px;
+            border-radius: 25px;
+            position: absolute;
+            bottom: 0;
+            left: 10px;
+        }
+        .bunny-head {
+            width: 42px;
+            height: 38px;
+            border-radius: 50%;
+            position: absolute;
+            top: 12px;
+            left: 14px;
+        }
+        .bunny-ear {
+            width: 14px;
+            height: 35px;
+            border-radius: 7px;
+            position: absolute;
+            top: -20px;
+        }
+        .bunny-ear-inner {
+            width: 6px;
+            height: 22px;
+            border-radius: 3px;
+            position: absolute;
+            top: 6px;
+            left: 4px;
+        }
+        .bunny-eye {
+            width: 6px;
+            height: 8px;
+            background: #333;
+            border-radius: 50%;
+            position: absolute;
+            top: 10px;
+        }
+        .bunny-nose {
+            width: 6px;
+            height: 5px;
+            background: #FF9999;
+            border-radius: 50%;
+            position: absolute;
+            top: 18px;
+            left: 18px;
+        }
+        .bunny-cheek {
+            width: 10px;
+            height: 6px;
+            background: rgba(255,182,193,0.5);
+            border-radius: 50%;
+            position: absolute;
+            top: 16px;
+        }
+        
+        /* 菜地格子 */
+        .farm-plot {
+            aspect-ratio: 1;
+            background: linear-gradient(145deg, #8B4513 0%, #654321 100%);
+            border-radius: 12px;
+            position: relative;
+            cursor: pointer;
+            transition: all 0.2s ease;
+            border: 2px solid #5D3A1A;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+        }
+        .farm-plot:hover {
+            transform: scale(1.03);
+        }
+        .farm-plot.has-plant {
+            background: linear-gradient(145deg, #6B4423 0%, #4A3520 100%);
+        }
+        .farm-plot.empty::after {
+            content: '+';
+            color: rgba(255,255,255,0.3);
+            font-size: 28px;
+            font-weight: bold;
+        }
+        
+        /* 植物 */
+        .plant {
+            transform: scale(0.9);
+        }
+        .carrot {
+            width: 28px;
+            height: 45px;
+            position: relative;
+        }
+        .carrot-body {
+            width: 18px;
+            height: 35px;
+            background: linear-gradient(180deg, #FF6B35 0%, #FF8C42 100%);
+            border-radius: 3px 3px 8px 8px;
+            position: absolute;
+            bottom: 0;
+            left: 5px;
+        }
+        .carrot-leaf {
+            width: 4px;
+            height: 14px;
+            background: #228B22;
+            border-radius: 2px;
+            position: absolute;
+        }
+        
+        .cabbage {
+            width: 38px;
+            height: 28px;
+            position: relative;
+        }
+        .cabbage .leaf1 {
+            width: 32px;
+            height: 26px;
+            background: linear-gradient(135deg, #90EE90 0%, #32CD32 100%);
+            border-radius: 50%;
+            position: absolute;
+            bottom: 0;
+            left: 3px;
+        }
+        .cabbage .leaf2 {
+            width: 22px;
+            height: 18px;
+            background: linear-gradient(135deg, #7CFC00 0%, #32CD32 100%);
+            border-radius: 50%;
+            position: absolute;
+            bottom: 6px;
+            left: 8px;
+        }
+        
+        .lettuce {
+            width: 34px;
+            height: 34px;
+            position: relative;
+        }
+        .lettuce .layer1 {
+            width: 30px;
+            height: 30px;
+            background: linear-gradient(135deg, #98FB98 0%, #3CB371 100%);
+            border-radius: 50%;
+            position: absolute;
+            top: 2px;
+            left: 2px;
+        }
+        .lettuce .layer2 {
+            width: 20px;
+            height: 20px;
+            background: linear-gradient(135deg, #90EE90 0%, #2E8B57 100%);
+            border-radius: 50%;
+            position: absolute;
+            top: 7px;
+            left: 7px;
+        }
+        
+        /* 迷你兔子 */
+        .mini-bunny {
+            text-align: center;
+            animation: bunnyHop 1.5s ease-in-out infinite;
+        }
+        @keyframes bunnyHop {
+            0%, 100% { transform: translateY(0); }
+            50% { transform: translateY(-4px); }
+        }
+        
+        /* 弹窗 */
+        .modal {
+            position: fixed;
+            inset: 0;
+            background: rgba(0,0,0,0.5);
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            z-index: 100;
+            opacity: 0;
+            pointer-events: none;
+            transition: opacity 0.3s;
+            padding: 20px;
+        }
+        .modal.active {
+            opacity: 1;
+            pointer-events: auto;
+        }
+        .modal-box {
+            background: linear-gradient(145deg, #FFF8F0 0%, #FFF0E5 100%);
+            border-radius: 20px;
+            padding: 24px;
+            max-width: 380px;
+            width: 100%;
+            transform: scale(0.95);
+            transition: transform 0.3s;
+        }
+        .modal.active .modal-box {
+            transform: scale(1);
+        }
+        
+        /* 按钮 */
+        .btn-pink {
+            background: linear-gradient(135deg, #FF6B9D 0%, #FF8E72 100%);
+            color: white;
+            border: none;
+            padding: 10px 24px;
+            border-radius: 20px;
+            font-weight: bold;
+            cursor: pointer;
+            transition: all 0.2s;
+        }
+        .btn-pink:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 8px 20px rgba(255,107,157,0.4);
+        }
+        .btn-green {
+            background: linear-gradient(135deg, #4ADE80 0%, #22C55E 100%);
+            color: white;
+            border: none;
+            padding: 10px 24px;
+            border-radius: 20px;
+            font-weight: bold;
+            cursor: pointer;
+            transition: all 0.2s;
+        }
+        .btn-green:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 8px 20px rgba(74,222,128,0.4);
+        }
+        
+        /* 消息气泡 */
+        .msg-bubble {
+            background: white;
+            border-radius: 16px;
+            padding: 12px 16px;
+            position: relative;
+            box-shadow: 0 4px 15px rgba(0,0,0,0.1);
+        }
+        .msg-bubble::before {
+            content: '';
+            position: absolute;
+            top: -8px;
+            left: 24px;
+            border: 8px solid transparent;
+            border-bottom-color: white;
+            border-top: none;
+        }
+        
+        .hidden { display: none !important; }
+    </style>
+</head>
+<body>
+    <!-- 云朵背景 -->
+    <div class="cloud" style="width:80px;height:40px;top:10%;left:-100px;animation-delay:0s;"></div>
+    <div class="cloud" style="width:100px;height:50px;top:20%;left:-100px;animation-delay:-15s;"></div>
+    <div class="cloud" style="width:60px;height:30px;top:5%;left:-100px;animation-delay:-25s;"></div>
+    
+    <!-- 登录页 -->
+    <div id="login-page" class="min-h-screen p-5">
+        <div class="max-w-md mx-auto">
+            <div class="text-center mb-6">
+                <h1 class="text-3xl font-black text-white drop-shadow-lg mb-1">🐰 兔兔农场</h1>
+                <p class="text-white/80 text-sm">选择你的小兔子，开始种菜吧！</p>
+            </div>
+            
+            <div class="bg-white/90 rounded-2xl p-5 mb-4 shadow-lg">
+                <label class="block text-gray-700 font-bold mb-2 text-sm">你的昵称</label>
+                <input type="text" id="nickname-input" placeholder="输入昵称..."
+                    class="w-full px-4 py-3 rounded-xl border-2 border-pink-200 focus:border-pink-400 outline-none text-base">
+            </div>
+            
+            <div class="bg-white/90 rounded-2xl p-5 shadow-lg">
+                <label class="block text-gray-700 font-bold mb-3 text-sm">选择你的兔子</label>
+                <div id="bunny-grid" class="grid grid-cols-3 gap-3"></div>
+            </div>
+            
+            <button onclick="enterGame()" class="btn-pink w-full mt-5 py-3 text-base">
+                进入农场 🌱
+            </button>
+        </div>
+    </div>
+    
+    <!-- 游戏页 -->
+    <div id="game-page" class="min-h-screen p-4 hidden">
+        <!-- 状态栏 -->
+        <div class="bg-white/90 rounded-2xl p-3 mb-3 shadow-lg flex items-center justify-between">
+            <div class="flex items-center gap-2">
+                <div id="my-bunny-icon" class="w-10 h-12"></div>
+                <div>
+                    <p class="font-bold text-gray-800 text-sm" id="my-name">玩家</p>
+                    <p class="text-xs text-gray-500">今日已种 <span id="plant-count">0</span>/5</p>
+                </div>
+            </div>
+            <div class="text-right">
+                <p class="text-xs text-gray-500">在线小兔</p>
+                <p class="font-bold text-pink-500" id="online-count">1</p>
+            </div>
+        </div>
+        
+        <!-- 在线玩家 -->
+        <div class="bg-white/80 rounded-xl p-3 mb-3 shadow">
+            <p class="text-gray-600 font-bold text-xs mb-2">🥕 在线的小兔子</p>
+            <div id="online-bunnies" class="flex flex-wrap gap-3 justify-center"></div>
+        </div>
+        
+        <!-- 我的菜地 -->
+        <div class="bg-white/90 rounded-xl p-4 mb-3 shadow">
+            <div class="flex items-center justify-between mb-3">
+                <p class="text-gray-700 font-bold text-sm">🌱 我的菜地</p>
+                <button onclick="openPlantModal()" class="btn-green py-2 px-3 text-xs">
+                    种菜 🌿
+                </button>
+            </div>
+            <div id="my-farm" class="grid grid-cols-5 gap-2"></div>
+        </div>
+        
+        <!-- 朋友的菜地 -->
+        <div class="bg-white/90 rounded-xl p-4 shadow">
+            <p class="text-gray-700 font-bold text-sm mb-3">🥬 朋友的菜地（点击收菜）</p>
+            <div id="friends-farms"></div>
+        </div>
+    </div>
+    
+    <!-- 种菜弹窗 -->
+    <div id="plant-modal" class="modal">
+        <div class="modal-box">
+            <h3 class="text-lg font-bold text-gray-800 mb-4 text-center">🌱 选择要种的菜</h3>
+            
+            <div class="grid grid-cols-3 gap-3 mb-4">
+                <div class="plant-opt bg-green-50 rounded-xl p-3 text-center cursor-pointer hover:bg-green-100 transition" onclick="selectPlant('carrot')">
+                    <div class="carrot mx-auto mb-1">
+                        <div class="carrot-body"></div>
+                        <div class="carrot-leaf" style="top:0;left:8px;transform:rotate(-15deg)"></div>
+                        <div class="carrot-leaf" style="top:-2px;left:12px"></div>
+                        <div class="carrot-leaf" style="top:0;left:16px;transform:rotate(15deg)"></div>
+                    </div>
+                    <p class="font-bold text-gray-700 text-xs">胡萝卜</p>
+                </div>
+                <div class="plant-opt bg-green-50 rounded-xl p-3 text-center cursor-pointer hover:bg-green-100 transition" onclick="selectPlant('cabbage')">
+                    <div class="cabbage mx-auto mb-1">
+                        <div class="leaf1"></div>
+                        <div class="leaf2"></div>
+                    </div>
+                    <p class="font-bold text-gray-700 text-xs">白菜</p>
+                </div>
+                <div class="plant-opt bg-green-50 rounded-xl p-3 text-center cursor-pointer hover:bg-green-100 transition" onclick="selectPlant('lettuce')">
+                    <div class="lettuce mx-auto mb-1">
+                        <div class="layer1"></div>
+                        <div class="layer2"></div>
+                    </div>
+                    <p class="font-bold text-gray-700 text-xs">卷心菜</p>
+                </div>
+            </div>
+            
+            <div class="mb-4">
+                <label class="block text-gray-600 font-bold text-xs mb-2">💬 给收菜朋友的寄语</label>
+                <textarea id="message-input" placeholder="写一段话给收菜的朋友..."
+                    class="w-full px-3 py-2 rounded-xl border-2 border-green-200 focus:border-green-400 outline-none resize-none h-20 text-sm"></textarea>
+            </div>
+            
+            <div class="flex gap-3">
+                <button onclick="closeModal('plant-modal')" class="flex-1 py-2 rounded-xl bg-gray-200 font-bold text-sm">取消</button>
+                <button onclick="plantCrop()" class="flex-1 py-2 rounded-xl btn-green text-sm">种下 🌱</button>
+            </div>
+        </div>
+    </div>
+    
+    <!-- 收菜弹窗 -->
+    <div id="harvest-modal" class="modal">
+        <div class="modal-box text-center">
+            <h3 class="text-lg font-bold text-gray-800 mb-3">🎉 收到蔬菜！</h3>
+            <div id="harvest-content"></div>
+            <button onclick="closeModal('harvest-modal')" class="btn-pink w-full mt-4 py-2 text-sm">开心收下 💕</button>
+        </div>
+    </div>
+
+    <script>
+        // 兔子造型
+        const bunnyTypes = [
+            { id: 'bugs', name: '兔八哥', color: '#F5F5DC', inner: '#FFB6C1' },
+            { id: 'mashimaro', name: '流氓兔', color: '#FFFFFF', inner: '#FFB6C1' },
+            { id: 'pink', name: '粉粉兔', color: '#FFB6C1', inner: '#FF69B4' },
+            { id: 'brown', name: '可可兔', color: '#D2691E', inner: '#DEB887' },
+            { id: 'blue', name: '蓝蓝兔', color: '#87CEEB', inner: '#ADD8E6' },
+            { id: 'gray', name: '灰灰兔', color: '#A0A0A0', inner: '#C0C0C0' },
+            { id: 'orange', name: '橘子兔', color: '#FFA500', inner: '#FFD700' },
+            { id: 'purple', name: '紫紫兔', color: '#DDA0DD', inner: '#EE82EE' },
+            { id: 'green', name: '青青兔', color: '#98FB98', inner: '#90EE90' }
+        ];
+        
+        // 游戏状态
+        let game = {
+            player: null,
+            selectedBunny: null,
+            selectedPlant: null,
+            todayPlanted: 0
+        };
+        
+        // 初始化
+        function init() {
+            const saved = localStorage.getItem('bunnyFarmPlayer');
+            if (saved) {
+                game.player = JSON.parse(saved);
+                showGame();
+            } else {
+                renderBunnies();
+            }
+        }
+        
+        // 渲染兔子选择
+        function renderBunnies() {
+            document.getElementById('bunny-grid').innerHTML = bunnyTypes.map(b => `
+                <div class="bunny-card" data-id="${b.id}" onclick="selectBunny('${b.id}')">
+                    <div class="bunny-display">
+                        <div class="bunny-body" style="background:${b.color}"></div>
+                        <div class="bunny-head" style="background:${b.color}">
+                            <div class="bunny-ear" style="background:${b.color};left:6px;transform:rotate(-10deg)">
+                                <div class="bunny-ear-inner" style="background:${b.inner}"></div>
+                            </div>
+                            <div class="bunny-ear" style="background:${b.color};right:6px;transform:rotate(10deg)">
+                                <div class="bunny-ear-inner" style="background:${b.inner}"></div>
+                            </div>
+                            <div class="bunny-eye" style="left:10px"></div>
+                            <div class="bunny-eye" style="right:10px"></div>
+                            <div class="bunny-nose"></div>
+                            <div class="bunny-cheek" style="left:4px"></div>
+                            <div class="bunny-cheek" style="right:4px"></div>
+                        </div>
+                    </div>
+                    <p class="text-center font-bold text-gray-700 text-xs">${b.name}</p>
+                </div>
+            `).join('');
+        }
+        
+        // 选择兔子
+        function selectBunny(id) {
+            document.querySelectorAll('.bunny-card').forEach(c => c.classList.remove('selected'));
+            document.querySelector(`[data-id="${id}"]`).classList.add('selected');
+            game.selectedBunny = id;
+        }
+        
+        // 进入游戏
+        function enterGame() {
+            const name = document.getElementById('nickname-input').value.trim();
+            if (!name) return alert('请输入昵称！');
+            if (!game.selectedBunny) return alert('请选择一只兔子！');
+            
+            const bunny = bunnyTypes.find(b => b.id === game.selectedBunny);
+            game.player = {
+                id: 'p_' + Date.now(),
+                name,
+                bunny,
+                farm: [],
+                lastDate: new Date().toDateString()
+            };
+            localStorage.setItem('bunnyFarmPlayer', JSON.stringify(game.player));
+            showGame();
+        }
+        
+        // 显示游戏
+        function showGame() {
+            document.getElementById('login-page').classList.add('hidden');
+            document.getElementById('game-page').classList.remove('hidden');
+            
+            // 检查是否新的一天
+            const today = new Date().toDateString();
+            if (game.player.lastDate !== today) {
+                game.player.farm = [];
+                game.player.lastDate = today;
+                game.todayPlanted = 0;
+            } else {
+                game.todayPlanted = game.player.farm.length;
+            }
+            
+            document.getElementById('my-name').textContent = game.player.name;
+            document.getElementById('plant-count').textContent = game.todayPlanted;
+            renderMyBunny();
+            renderMyFarm();
+            renderOnline();
+            renderFriends();
+        }
+        
+        // 渲染我的兔子
+        function renderMyBunny() {
+            const b = game.player.bunny;
+            document.getElementById('my-bunny-icon').innerHTML = createMiniBunny(b);
+        }
+        
+        // 创建迷你兔子
+        function createMiniBunny(b, name = '') {
+            return `
+                <div class="mini-bunny">
+                    <div style="width:28px;height:35px;position:relative;margin:0 auto;">
+                        <div style="width:24px;height:20px;background:${b.color};border-radius:12px;position:absolute;bottom:0;left:2px"></div>
+                        <div style="width:20px;height:18px;background:${b.color};border-radius:50%;position:absolute;top:5px;left:4px"></div>
+                        <div style="width:7px;height:16px;background:${b.color};border-radius:4px;position:absolute;top:-8px;left:4px;transform:rotate(-10deg)">
+                            <div style="width:3px;height:10px;background:${b.inner};border-radius:2px;position:absolute;top:3px;left:2px"></div>
+                        </div>
+                        <div style="width:7px;height:16px;background:${b.color};border-radius:4px;position:absolute;top:-8px;right:4px;transform:rotate(10deg)">
+                            <div style="width:3px;height:10px;background:${b.inner};border-radius:2px;position:absolute;top:3px;left:2px"></div>
+                        </div>
+                        <div style="width:3px;height:4px;background:#333;border-radius:50%;position:absolute;top:10px;left:7px"></div>
+                        <div style="width:3px;height:4px;background:#333;border-radius:50%;position:absolute;top:10px;right:7px"></div>
+                    </div>
+                    ${name ? `<p style="font-size:9px;color:#666;margin-top:1px">${name}</p>` : ''}
+                </div>
+            `;
+        }
+        
+        // 渲染我的菜地
+        function renderMyFarm() {
+            const farm = document.getElementById('my-farm');
+            let html = '';
+            
+            for (let i = 0; i < 5; i++) {
+                const plot = game.player.farm[i];
+                if (plot) {
+                    html += `<div class="farm-plot has-plant" onclick="viewMyPlant(${i})">${createPlant(plot.plant)}</div>`;
+                } else {
+                    html += `<div class="farm-plot empty" onclick="openPlantModal(${i})"></div>`;
+                }
+            }
+            farm.innerHTML = html;
+        }
+        
+        // 创建植物
+        function createPlant(type) {
+            if (type === 'carrot') {
+                return `<div class="carrot plant"><div class="carrot-body"></div><div class="carrot-leaf" style="top:0;left:8px;transform:rotate(-15deg)"></div><div class="carrot-leaf" style="top:-2px;left:12px"></div><div class="carrot-leaf" style="top:0;left:16px;transform:rotate(15deg)"></div></div>`;
+            } else if (type === 'cabbage') {
+                return `<div class="cabbage plant"><div class="leaf1"></div><div class="leaf2"></div></div>`;
+            } else if (type === 'lettuce') {
+                return `<div class="lettuce plant"><div class="layer1"></div><div class="layer2"></div></div>`;
+            }
+            return '';
+        }
+        
+        // 植物名称
+        function plantName(type) {
+            return { carrot: '胡萝卜', cabbage: '白菜', lettuce: '卷心菜' }[type] || '蔬菜';
+        }
+        
+        // 渲染在线玩家
+        function renderOnline() {
+            const container = document.getElementById('online-bunnies');
+            let html = createMiniBunny(game.player.bunny, game.player.name);
+            
+            // 模拟其他玩家
+            const others = [
+                { name: '小橘', bunny: bunnyTypes[6] },
+                { name: '蓝蓝', bunny: bunnyTypes[4] },
+                { name: '粉粉', bunny: bunnyTypes[2] }
+            ];
+            others.forEach(p => html += createMiniBunny(p.bunny, p.name));
+            
+            container.innerHTML = html;
+            document.getElementById('online-count').textContent = others.length + 1;
+        }
+        
+        // 渲染朋友菜地
+        function renderFriends() {
+            const container = document.getElementById('friends-farms');
+            
+            // 模拟朋友的菜地
+            const friends = [
+                { 
+                    name: '小橘', 
+                    bunny: bunnyTypes[6], 
+                    farms: [
+                        { plant: 'carrot', message: '希望你每天开心！🥕', harvested: false },
+                        { plant: 'cabbage', message: '送你一颗白菜~', harvested: false }
+                    ]
+                },
+                { 
+                    name: '蓝蓝', 
+                    bunny: bunnyTypes[4], 
+                    farms: [
+                        { plant: 'lettuce', message: '这是我最爱的卷心菜！', harvested: false }
+                    ]
+                }
+            ];
+            
+            let html = '';
+            friends.forEach((f, fi) => {
+                html += `
+                    <div class="bg-green-50 rounded-xl p-3 mb-3">
+                        <div class="flex items-center gap-2 mb-2">
+                            ${createMiniBunny(f.bunny, f.name)}
+                        </div>
+                        <div class="grid grid-cols-5 gap-2">
+                            ${f.farms.map((p, pi) => `
+                                <div class="farm-plot has-plant" onclick="harvestFriend(${fi},${pi})" style="min-height:40px">
+                                    ${createPlant(p.plant)}
+                                </div>
+                            `).join('')}
+                            ${Array(5 - f.farms.length).fill('<div class="farm-plot" style="min-height:40px;background:rgba(139,69,19,0.3)"></div>').join('')}
+                        </div>
+                    </div>
+                `;
+            });
+            
+            container.innerHTML = html || '<p class="text-gray-400 text-center py-4 text-sm">还没有朋友种菜哦~</p>';
+        }
+        
+        // 打开种菜弹窗
+        function openPlantModal() {
+            if (game.todayPlanted >= 5) {
+                alert('今日种菜次数已用完，明天再来吧！');
+                return;
+            }
+            document.getElementById('plant-modal').classList.add('active');
+        }
+        
+        // 选择植物
+        function selectPlant(type) {
+            game.selectedPlant = type;
+            document.querySelectorAll('.plant-opt').forEach(el => el.style.background = '');
+            event.currentTarget.style.background = '#DCFCE7';
+        }
+        
+        // 种菜
+        function plantCrop() {
+            if (!game.selectedPlant) return alert('请选择要种的菜！');
+            if (game.todayPlanted >= 5) return alert('今日种菜次数已用完！');
+            
+            const msg = document.getElementById('message-input').value.trim() || '祝你好运！';
+            
+            game.player.farm.push({
+                plant: game.selectedPlant,
+                message: msg,
+                time: Date.now()
+            });
+            game.todayPlanted++;
+            
+            localStorage.setItem('bunnyFarmPlayer', JSON.stringify(game.player));
+            
+            closeModal('plant-modal');
+            document.getElementById('message-input').value = '';
+            document.getElementById('plant-count').textContent = game.todayPlanted;
+            renderMyFarm();
+        }
+        
+        // 查看自己的植物（没有寄语显示）
+        function viewMyPlant(i) {
+            const p = game.player.farm[i];
+            if (!p) return;
+            
+            document.getElementById('harvest-content').innerHTML = `
+                <div class="mb-3">${createPlant(p.plant)}</div>
+                <p class="text-gray-600 text-sm">这是我种的 <b>${plantName(p.plant)}</b></p>
+            `;
+            document.getElementById('harvest-modal').classList.add('active');
+        }
+        
+        // 收朋友的菜（显示寄语）
+        function harvestFriend(fi, pi) {
+            const friends = [
+                { 
+                    name: '小橘', 
+                    bunny: bunnyTypes[6], 
+                    farms: [
+                        { plant: 'carrot', message: '希望你每天开心！🥕' },
+                        { plant: 'cabbage', message: '送你一颗白菜~' }
+                    ]
+                },
+                { 
+                    name: '蓝蓝', 
+                    bunny: bunnyTypes[4], 
+                    farms: [
+                        { plant: 'lettuce', message: '这是我最爱的卷心菜！' }
+                    ]
+                }
+            ];
+            
+            const f = friends[fi];
+            const p = f.farms[pi];
+            
+            document.getElementById('harvest-content').innerHTML = `
+                <div class="mb-3">${createPlant(p.plant)}</div>
+                <p class="text-gray-600 text-sm mb-2"><b>${f.name}</b> 送你一颗 <b>${plantName(p.plant)}</b></p>
+                <div class="msg-bubble text-left">
+                    <p class="text-gray-700 text-sm">"${p.message}"</p>
+                </div>
+            `;
+            document.getElementById('harvest-modal').classList.add('active');
+        }
+        
+        // 关闭弹窗
+        function closeModal(id) {
+            document.getElementById(id).classList.remove('active');
+        }
+        
+        // 启动
+        init();
+    </script>
+</body>
+</html>
